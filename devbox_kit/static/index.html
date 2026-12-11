@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>devbox-kit — Offline Developer Utility Studio</title>
+<style>
+  :root {
+    --bg: #0b0f17;
+    --surface: #121826;
+    --surface-2: #1a2234;
+    --border: #263147;
+    --text: #e6edf3;
+    --muted: #8b9bb4;
+    --accent: #58a6ff;
+    --green: #3fb950;
+    --amber: #e3b341;
+    --red: #f85149;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .logo {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: linear-gradient(135deg, #2563eb, #06b6d4);
+    display: grid; place-items: center;
+    font-weight: 800; font-size: 13px; color: #fff; font-family: var(--mono);
+  }
+  .brand h1 { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+  .brand p { font-size: 12px; color: var(--muted); }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11.5px; padding: 4px 10px; border-radius: 999px;
+    background: rgba(63, 185, 80, 0.14); color: var(--green);
+    border: 1px solid rgba(63, 185, 80, 0.35);
+    font-family: var(--mono);
+  }
+  .layout { display: grid; grid-template-columns: 220px 1fr; flex: 1; min-height: 0; }
+  @media (max-width: 760px) {
+    .layout { grid-template-columns: 1fr; }
+    aside { display: flex; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--border); padding: 8px; }
+  }
+  aside {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 12px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .nav-btn {
+    background: transparent; border: 1px solid transparent; color: var(--muted);
+    text-align: left; padding: 9px 11px; border-radius: 8px; cursor: pointer;
+    font-size: 13px; font-weight: 500; transition: all 0.15s;
+  }
+  .nav-btn:hover { background: var(--surface-2); color: var(--text); }
+  .nav-btn.active {
+    background: rgba(88, 166, 255, 0.14);
+    border-color: rgba(88, 166, 255, 0.35);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  main { padding: 18px 22px; overflow-y: auto; }
+  .panel { display: none; max-width: 1080px; }
+  .panel.active { display: block; }
+  .panel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 10px; margin-bottom: 14px;
+  }
+  .panel-header h2 { font-size: 18px; font-weight: 700; }
+  .panel-header p { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
+  button.btn {
+    background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+    padding: 7px 12px; border-radius: 7px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+  }
+  button.btn:hover { border-color: var(--accent); color: var(--accent); }
+  button.btn.primary { background: #2563eb; border-color: #3b82f6; color: #fff; }
+  button.btn.primary:hover { background: #1d4ed8; color: #fff; }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 820px) { .split { grid-template-columns: 1fr; } }
+  label.field-label { display: block; font-size: 11.5px; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+  textarea, input[type="text"], input[type="number"], select {
+    width: 100%; background: var(--surface); border: 1px solid var(--border);
+    color: var(--text); border-radius: 8px; padding: 10px 12px;
+    font-family: var(--mono); font-size: 12.5px; outline: none;
+  }
+  textarea { min-height: 220px; resize: vertical; line-height: 1.5; }
+  textarea:focus, input:focus { border-color: var(--accent); }
+  .output-box {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+    padding: 12px; font-family: var(--mono); font-size: 12.5px; line-height: 1.55;
+    white-space: pre-wrap; word-break: break-word; min-height: 120px;
+  }
+  .status-bar {
+    margin-top: 8px; font-size: 12px; font-family: var(--mono);
+    padding: 7px 10px; border-radius: 6px;
+    background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+  }
+  .status-bar.ok { color: var(--green); border-color: rgba(63,185,80,0.4); }
+  .status-bar.err { color: var(--red); border-color: rgba(248,81,73,0.45); }
+  .chip {
+    display: inline-block; font-size: 11.5px; font-family: var(--mono);
+    padding: 4px 9px; border-radius: 999px; cursor: pointer;
+    background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+  }
+  .chip:hover { border-color: var(--accent); color: var(--text); }
+  mark.hl { background: rgba(227, 179, 65, 0.32); color: #fff; padding: 0 2px; border-radius: 3px; }
+  .diff-add { color: #3fb950; background: rgba(63,185,80,0.12); display: block; }
+  .diff-del { color: #f85149; background: rgba(248,81,73,0.12); display: block; }
+  .diff-meta { color: var(--accent); display: block; }
+  .kv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 10px; }
+  .kv-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
+  }
+  .kv-card .k { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .kv-card .v { font-family: var(--mono); font-size: 12.5px; margin-top: 4px; word-break: break-all; }
+  .toast {
+    position: fixed; bottom: 18px; right: 18px; background: var(--surface-2);
+    border: 1px solid var(--accent); color: var(--text); padding: 8px 14px;
+    border-radius: 8px; font-size: 12.5px; opacity: 0; transition: opacity 0.2s; pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">DB</div>
+    <div>
+      <h1>devbox-kit</h1>
+      <p>Offline Developer Utility Studio — Zero Dependencies</p>
+    </div>
+  </div>
+  <span class="pill">100% Local &amp; Offline</span>
+</header>
+
+<div class="layout">
+  <aside>
+    <button class="nav-btn active" data-panel="json">JSON Studio</button>
+    <button class="nav-btn" data-panel="regex">Regex Tester</button>
+    <button class="nav-btn" data-panel="jwt">JWT Inspector</button>
+    <button class="nav-btn" data-panel="cron">Cron Schedule</button>
+    <button class="nav-btn" data-panel="crypto">Encode, Hash &amp; IDs</button>
+    <button class="nav-btn" data-panel="diff">Text &amp; JSON Diff</button>
+  </aside>
+
+  <main>
+    <!-- 1. JSON Studio -->
+    <section id="panel-json" class="panel active">
+      <div class="panel-header">
+        <div>
+          <h2>JSON Studio</h2>
+          <p>Format, validate, sort keys, and minify JSON payloads completely locally.</p>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button class="btn primary" onclick="runJson(false, false)">Format (2 spaces)</button>
+        <button class="btn" onclick="runJson(true, false)">Sort Keys</button>
+        <button class="btn" onclick="runJson(false, true)">Minify</button>
+        <button class="btn" onclick="copyText(document.getElementById('jsonOut').value)">Copy Output</button>
+      </div>
+      <div class="split">
+        <div>
+          <label class="field-label">Input JSON</label>
+          <textarea id="jsonIn">{"project":"devbox-kit","offline":true,"tools":["json","regex","jwt","cron","hash","diff"],"version":1}</textarea>
+        </div>
+        <div>
+          <label class="field-label">Formatted Output</label>
+          <textarea id="jsonOut" readonly></textarea>
+        </div>
+      </div>
+      <div id="jsonStatus" class="status-bar">Ready.</div>
+    </section>
+
+    <!-- 2. Regex Tester -->
+    <section id="panel-regex" class="panel">
+      <div class="panel-header">
+        <div>
+          <h2>Live Regex Tester</h2>
+          <p>Highlight matches and inspect capture groups in real time.</p>
+        </div>
+      </div>
+      <div class="split" style="margin-bottom:10px;">
+        <div>
+          <label class="field-label">Regular Expression Pattern</label>
+          <input type="text" id="rePattern" value="([a-z0-9._-]+)@([a-z0-9.-]+\.[a-z]{2,})" />
+        </div>
+        <div>
+          <label class="field-label">Flags (g, i, m)</label>
+          <input type="text" id="reFlags" value="gi" />
+        </div>
+      </div>
+      <div class="split">
+        <div>
+          <label class="field-label">Test Text</label>
+          <textarea id="reText">Contact alice@example.com or dev-ops@acme.io for release notes.</textarea>
+        </div>
+        <div>
+          <label class="field-label">Highlighted Matches</label>
+          <div id="reHighlight" class="output-box" style="min-height:220px;"></div>
+        </div>
+      </div>
+      <div id="reStatus" class="status-bar">Ready.</div>
+    </section>
+
+    <!-- 3. JWT Inspector -->
+    <section id="panel-jwt" class="panel">
+      <div class="panel-header">
+        <div>
+          <h2>JWT Decoder &amp; Inspector</h2>
+          <p>Decode header, payload claims, and expiration timestamps locally—tokens never leave your browser.</p>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button class="btn primary" onclick="runJwt()">Decode JWT</button>
+        <button class="btn" onclick="loadSampleJwt()">Load Sample Token</button>
+      </div>
+      <label class="field-label">JWT Token</label>
+      <textarea id="jwtIn" style="min-height:90px;margin-bottom:12px;"></textarea>
+      <div class="split">
+        <div>
+          <label class="field-label">Header</label>
+          <div id="jwtHeader" class="output-box"></div>
+        </div>
+        <div>
+          <label class="field-label">Payload Claims</label>
+          <div id="jwtPayload" class="output-box"></div>
+        </div>
+      </div>
+      <div id="jwtStatus" class="status-bar">Paste a JWT above to decode.</div>
+    </section>
+
+    <!-- 4. Cron Schedule -->
+    <section id="panel-cron" class="panel">
+      <div class="panel-header">
+        <div>
+          <h2>Cron Expression Explainer &amp; Next Runs</h2>
+          <p>Validate 5-field cron schedules and preview upcoming UTC execution times.</p>
+        </div>
+      </div>
+      <div class="toolbar">
+        <input type="text" id="cronExpr" value="0 9 * * 1-5" style="max-width:260px;" />
+        <button class="btn primary" onclick="runCron()">Calculate Next 5 Runs</button>
+        <span class="chip" onclick="setCron('*/15 * * * *')">Every 15m</span>
+        <span class="chip" onclick="setCron('0 */6 * * *')">Every 6h</span>
+        <span class="chip" onclick="setCron('0 9 * * 1-5')">Weekdays 09:00</span>
+        <span class="chip" onclick="setCron('0 0 1 * *')">1st of Month</span>
+      </div>
+      <div id="cronDesc" class="status-bar ok" style="margin-bottom:10px;"></div>
+      <div id="cronRuns" class="output-box"></div>
+    </section>
+
+    <!-- 5. Encode, Hash & IDs -->
+    <section id="panel-crypto" class="panel">
+      <div class="panel-header">
+        <div>
+          <h2>Encode, Hash &amp; ID Generator</h2>
+          <p>Base64, URL encoding, SHA-256 / SHA-512 hashes, UUID v4, and cryptographically secure tokens.</p>
+        </div>
+      </div>
+      <label class="field-label">Input Text</label>
+      <textarea id="cryptoIn" style="min-height:95px;margin-bottom:10px;">Hello from devbox-kit!</textarea>
+      <div class="toolbar">
+        <button class="btn primary" onclick="runEncode('b64e')">Base64 Encode</button>
+        <button class="btn" onclick="runEncode('b64d')">Base64 Decode</button>
+        <button class="btn" onclick="runEncode('urle')">URL Encode</button>
+        <button class="btn" onclick="runEncode('urld')">URL Decode</button>
+        <button class="btn" onclick="runHashes()">Compute SHA-256 / SHA-512</button>
+        <button class="btn" onclick="genIds()">Generate UUIDs &amp; Tokens</button>
+      </div>
+      <div id="cryptoOut" class="output-box" style="margin-bottom:10px;"></div>
+      <div id="idGrid" class="kv-grid"></div>
+    </section>
+
+    <!-- 6. Text & JSON Diff -->
+    <section id="panel-diff" class="panel">
+      <div class="panel-header">
+        <div>
+          <h2>Text &amp; Config Diff Viewer</h2>
+          <p>Compare two text blocks or JSON configs line by line.</p>
+        </div>
+        <button class="btn primary" onclick="runDiff()">Compare Diff</button>
+      </div>
+      <div class="split" style="margin-bottom:12px;">
+        <div>
+          <label class="field-label">Original</label>
+          <textarea id="diffLeft" style="min-height:150px;">name: devbox-kit
+version: 0.1.0
+mode: dry_run
+max_actions: 5</textarea>
+        </div>
+        <div>
+          <label class="field-label">Modified</label>
+          <textarea id="diffRight" style="min-height:150px;">name: devbox-kit
+version: 0.2.0
+mode: live
+max_actions: 10
+offline: true</textarea>
+        </div>
+      </div>
+      <label class="field-label">Line Diff</label>
+      <div id="diffOut" class="output-box"></div>
+    </section>
+  </main>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 2000);
+}
+function copyText(txt) {
+  if (!txt) return;
+  navigator.clipboard?.writeText(txt).then(() => toast("Copied to clipboard"));
+}
+
+// Sidebar navigation
+document.querySelectorAll(".nav-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("panel-" + btn.dataset.panel).classList.add("active");
+  });
+});
+
+// 1. JSON Studio
+function sortObj(v) {
+  if (Array.isArray(v)) return v.map(sortObj);
+  if (v && typeof v === "object") {
+    return Object.keys(v).sort().reduce((acc, k) => { acc[k] = sortObj(v[k]); return acc; }, {});
+  }
+  return v;
+}
+function runJson(sortKeys, minify) {
+  const status = document.getElementById("jsonStatus");
+  try {
+    let parsed = JSON.parse(document.getElementById("jsonIn").value);
+    if (sortKeys) parsed = sortObj(parsed);
+    const out = minify ? JSON.stringify(parsed) : JSON.stringify(parsed, null, 2);
+    document.getElementById("jsonOut").value = out;
+    status.className = "status-bar ok";
+    status.textContent = `Valid JSON (${out.length} chars)`;
+  } catch (e) {
+    status.className = "status-bar err";
+    status.textContent = "Invalid JSON: " + e.message;
+  }
+}
+
+// 2. Regex Tester
+function runRegex() {
+  const pat = document.getElementById("rePattern").value;
+  const flags = document.getElementById("reFlags").value.replace(/[^gimsuy]/g, "");
+  const text = document.getElementById("reText").value;
+  const hl = document.getElementById("reHighlight");
+  const status = document.getElementById("reStatus");
+  try {
+    const re = new RegExp(pat, flags.includes("g") ? flags : flags + "g");
+    let out = "", last = 0, count = 0;
+    const groups = [];
+    for (const m of text.matchAll(re)) {
+      if (m[0] === "" && m.index === last) break;
+      out += esc(text.slice(last, m.index)) + `<mark class="hl">${esc(m[0])}</mark>`;
+      last = m.index + m[0].length;
+      count++;
+      if (m.length > 1) groups.push(`#${count}: [${m.slice(1).join(", ")}]`);
+    }
+    out += esc(text.slice(last));
+    hl.innerHTML = out;
+    status.className = "status-bar ok";
+    status.textContent = `${count} match(es)` + (groups.length ? " — Groups: " + groups.join(" | ") : "");
+  } catch (e) {
+    status.className = "status-bar err";
+    status.textContent = "Regex error: " + e.message;
+  }
+}
+["rePattern", "reFlags", "reText"].forEach(id => document.getElementById(id).addEventListener("input", runRegex));
+
+// 3. JWT Inspector
+function b64urlDecode(str) {
+  const s = str.replace(/-/g, "+").replace(/_/g, "/");
+  const pad = s + "=".repeat((4 - (s.length % 4)) % 4);
+  return decodeURIComponent(escape(atob(pad)));
+}
+function runJwt() {
+  const raw = document.getElementById("jwtIn").value.trim().replace(/^Bearer\s+/i, "");
+  const st = document.getElementById("jwtStatus");
+  const parts = raw.split(".");
+  if (parts.length < 2) {
+    st.className = "status-bar err";
+    st.textContent = "Invalid JWT: expected header.payload.signature";
+    return;
+  }
+  try {
+    const header = JSON.parse(b64urlDecode(parts[0]));
+    const payload = JSON.parse(b64urlDecode(parts[1]));
+    document.getElementById("jwtHeader").textContent = JSON.stringify(header, null, 2);
+    document.getElementById("jwtPayload").textContent = JSON.stringify(payload, null, 2);
+    let info = "Decoded locally.";
+    if (typeof payload.exp === "number") {
+      const expDate = new Date(payload.exp * 1000);
+      const expired = expDate.getTime() < Date.now();
+      info = expired ? `EXPIRED at ${expDate.toISOString()}` : `Valid until ${expDate.toISOString()}`;
+      st.className = expired ? "status-bar err" : "status-bar ok";
+    } else {
+      st.className = "status-bar ok";
+    }
+    st.textContent = info;
+  } catch (e) {
+    st.className = "status-bar err";
+    st.textContent = "Decode error: " + e.message;
+  }
+}
+function loadSampleJwt() {
+  const b64 = o => btoa(JSON.stringify(o)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+  const now = Math.floor(Date.now() / 1000);
+  document.getElementById("jwtIn").value =
+    b64({alg:"HS256",typ:"JWT"}) + "." +
+    b64({sub:"user_42",name:"Mustafa",role:"engineer",iat:now,exp:now+3600}) + ".sample_sig";
+  runJwt();
+}
+
+// 4. Cron Schedule
+function parseField(expr, min, max) {
+  const set = new Set();
+  for (const seg of expr.split(",")) {
+    let [base, stepStr] = seg.split("/");
+    const step = stepStr ? parseInt(stepStr, 10) : 1;
+    if (!step || step <= 0) throw new Error("Invalid step");
+    let start, end;
+    if (base === "*") { start = min; end = max; }
+    else if (base.includes("-")) { [start, end] = base.split("-").map(Number); }
+    else { start = Number(base); end = stepStr ? max : start; }
+    if (isNaN(start) || isNaN(end) || start < min || end > max || start > end) throw new Error("Out of range: " + seg);
+    for (let v = start; v <= end; v += step) set.add(v);
+  }
+  return set;
+}
+function setCron(expr) { document.getElementById("cronExpr").value = expr; runCron(); }
+function runCron() {
+  const raw = document.getElementById("cronExpr").value.trim();
+  const fields = raw.split(/\s+/);
+  const desc = document.getElementById("cronDesc");
+  const out = document.getElementById("cronRuns");
+  if (fields.length !== 5) {
+    desc.className = "status-bar err";
+    desc.textContent = "Cron must have 5 fields: min hour dom month dow";
+    out.textContent = "";
+    return;
+  }
+  try {
+    const mins = parseField(fields[0], 0, 59);
+    const hrs = parseField(fields[1], 0, 23);
+    const doms = parseField(fields[2], 1, 31);
+    const mons = parseField(fields[3], 1, 12);
+    const dows = new Set([...parseField(fields[4], 0, 7)].map(d => d % 7));
+    const cur = new Date();
+    cur.setUTCSeconds(0, 0);
+    cur.setUTCMinutes(cur.getUTCMinutes() + 1);
+    const runs = [];
+    for (let i = 0; i < 60 * 24 * 366 && runs.length < 5; i++) {
+      if (mons.has(cur.getUTCMonth() + 1) && doms.has(cur.getUTCDate()) && dows.has(cur.getUTCDay()) && hrs.has(cur.getUTCHours()) && mins.has(cur.getUTCMinutes())) {
+        runs.push(cur.toISOString().replace("T", " ").slice(0, 16) + " UTC");
+      }
+      cur.setUTCMinutes(cur.getUTCMinutes() + 1);
+    }
+    desc.className = "status-bar ok";
+    desc.textContent = `Valid 5-field cron: ${fields.join(" ")}`;
+    out.textContent = runs.map((r, i) => `${i + 1}. ${r}`).join("\n");
+  } catch (e) {
+    desc.className = "status-bar err";
+    desc.textContent = "Cron error: " + e.message;
+    out.textContent = "";
+  }
+}
+
+// 5. Encode, Hash & IDs
+function runEncode(mode) {
+  const txt = document.getElementById("cryptoIn").value;
+  const out = document.getElementById("cryptoOut");
+  try {
+    if (mode === "b64e") out.textContent = btoa(unescape(encodeURIComponent(txt)));
+    if (mode === "b64d") out.textContent = decodeURIComponent(escape(atob(txt.trim())));
+    if (mode === "urle") out.textContent = encodeURIComponent(txt);
+    if (mode === "urld") out.textContent = decodeURIComponent(txt);
+  } catch (e) { out.textContent = "Error: " + e.message; }
+}
+async function runHashes() {
+  const txt = document.getElementById("cryptoIn").value;
+  const buf = new TextEncoder().encode(txt);
+  const toHex = ab => [...new Uint8Array(ab)].map(b => b.toString(16).padStart(2, "0")).join("");
+  const [s256, s512, s1] = await Promise.all([
+    crypto.subtle.digest("SHA-256", buf),
+    crypto.subtle.digest("SHA-512", buf),
+    crypto.subtle.digest("SHA-1", buf),
+  ]);
+  document.getElementById("cryptoOut").textContent =
+    `SHA-256: ${toHex(s256)}\nSHA-512: ${toHex(s512)}\nSHA-1  : ${toHex(s1)}`;
+}
+function genIds() {
+  const uuids = Array.from({length: 3}, () => crypto.randomUUID());
+  const bytes = new Uint8Array(24);
+  crypto.getRandomValues(bytes);
+  const tok = [...bytes].map(b => b.toString(16).padStart(2, "0")).join("");
+  document.getElementById("idGrid").innerHTML =
+    uuids.map((u, i) => `<div class="kv-card"><div class="k">UUID v4 #${i+1}</div><div class="v">${u}</div></div>`).join("") +
+    `<div class="kv-card"><div class="k">Secure Hex Token (192-bit)</div><div class="v">${tok}</div></div>`;
+}
+
+// 6. Diff Viewer
+function runDiff() {
+  const a = document.getElementById("diffLeft").value.split("\n");
+  const b = document.getElementById("diffRight").value.split("\n");
+  const n = Math.max(a.length, b.length);
+  const lines = [];
+  for (let i = 0; i < n; i++) {
+    if (a[i] === b[i]) {
+      lines.push(`<span>  ${esc(a[i] ?? "")}</span>`);
+    } else {
+      if (a[i] !== undefined) lines.push(`<span class="diff-del">- ${esc(a[i])}</span>`);
+      if (b[i] !== undefined) lines.push(`<span class="diff-add">+ ${esc(b[i])}</span>`);
+    }
+  }
+  document.getElementById("diffOut").innerHTML = lines.join("\n") || "Identical.";
+}
+
+// Initialize default views
+runJson(false, false);
+runRegex();
+loadSampleJwt();
+runCron();
+genIds();
+runDiff();
+</script>
+</body>
+</html>

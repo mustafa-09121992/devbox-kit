@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "devbox-kit"
+version = "0.1.0"
+description = "Zero-dependency offline developer utility studio (Web UI + Python CLI) for JSON, Regex, JWT, Cron, Encoding, Hashing, and Diffs."
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+authors = [{name = "Mustafa"}]
+keywords = ["developer-tools", "cli", "json", "jwt", "regex", "cron", "offline", "devtools"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Environment :: Web Environment",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Utilities",
+]
+
+[project.scripts]
+devbox = "devbox_kit.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["devbox_kit*"]
+
+[tool.setuptools.package-data]
+devbox_kit = ["static/*.html"]
